@@ -92,12 +92,30 @@ CONF_ENABLED="/etc/nginx/sites-enabled/${DOMAIN}"
 ACME_ROOT="/var/www/html"
 CERT_DIR="/etc/letsencrypt/live/${DOMAIN}"
 
-# 5. Webroot prüfen
+# 5. Webroot prüfen – ggf. anlegen
 if [[ ! -d "$WEBROOT" ]]; then
-    echo "" >&2
-    echo "${RO}Fehler: Verzeichnis $WEBROOT existiert nicht.${R}" >&2
-    echo "${RO}Bitte legen Sie den Ordner zuerst an und rufen Sie das Skript erneut auf.${R}" >&2
-    exit 1
+    echo ""
+    echo "${Y}Verzeichnis $WEBROOT existiert noch nicht.${R}"
+    read -e -p "${Y}Ordner jetzt anlegen (inkl. index.html)? [J/n]: ${R}" -i "J" CREATE_DIR
+    if [[ "$CREATE_DIR" =~ ^[Jj]$ ]]; then
+        mkdir -p "$WEBROOT"
+        DASHES=$(printf '%.0s\u2013' $(seq 1 ${#DOMAIN}))
+        cat > "$WEBROOT/index.html" <<EOF
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="UTF-8"><title>${DOMAIN}</title></head>
+<body>
+<h1>${DOMAIN}</h1>
+<p>${DASHES}</p>
+<p>Eingerichtet von certup.sh</p>
+</body>
+</html>
+EOF
+        echo "${G}→ $WEBROOT und index.html angelegt.${R}"
+    else
+        echo "${RO}Abgebrochen. Bitte legen Sie $WEBROOT zuerst an und rufen Sie das Skript erneut auf.${R}" >&2
+        exit 1
+    fi
 fi
 
 # 6. HTTP-only Config schreiben (für ACME-Challenge)

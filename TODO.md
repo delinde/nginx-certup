@@ -1,6 +1,6 @@
 # TODO / Roadmap
 
-Ideas and open tasks for `zert.sh`. Contributions welcome.
+Ideas and open tasks for `certup.sh`. Contributions welcome.
 
 ---
 
@@ -37,4 +37,4 @@ Ideas and open tasks for `zert.sh`. Contributions welcome.
 - [ ] `--remove` / uninstall option: disable site, revoke certificate, clean up
 - [ ] Warn if the domain's A record does not point to this server's IP
       (avoids a certbot failure that is hard to interpret)
-- [ ] `CERTBOT_EMAIL` could alternatively be stored in `/etc/zert.conf`
+- [ ] `CERTBOT_EMAIL` could alternatively be stored in `/etc/certup.conf`
