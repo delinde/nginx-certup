@@ -5,19 +5,26 @@
 - Haupt-Skript: `certup.sh` (war früher `zert.sh`)
 - Zweck: HTTPS-Einrichtung auf Debian/Ubuntu mit nginx + Certbot in einem Durchgang
 
-## Skript-Ablauf
-1. Fragt Domain, Webroot, E-Mail ab
-2. HTTP-only nginx-Konfiguration → ACME-Challenge
-3. `certbot certonly --webroot` → Zertifikat holen
-4. nginx-Konfiguration überschreiben: HTTP→HTTPS-Redirect + SSL + PHP-FPM
-5. nginx neu laden
+## Skript-Ablauf (aktuell)
+1. Optionen parsen (`--static`, `--dry-run`, `--remove`, `--help`)
+2. Domain, Webroot, E-Mail, PHP-FPM-Socket abfragen
+3. Zusammenfassung + Bestätigung
+4. Webroot anlegen falls nötig (inkl. Starter-index.html)
+5. HTTP-only nginx-Konfiguration → ACME-Challenge
+6. DNS-A-Eintrag gegen öffentliche Server-IP prüfen
+7. `certbot certonly --webroot` → Zertifikat holen
+8. nginx-Konfiguration überschreiben: HTTP→HTTPS-Redirect + SSL
+9. nginx neu laden
 
-## Bekannte Schwachstellen / offene TODOs
-- PHP-Version hardcodiert: `php8.3-fpm.sock` (kein Auto-Detect)
-- Kein `--static`-Flag für statische Sites (PHP-Block weglassen)
-- Kein `--dry-run`-Modus
-- Kein `--remove`-Befehl (Zertifikat widerrufen, Site deaktivieren)
-- Keine Warnung bei falschem DNS-A-Eintrag vor certbot-Lauf
+## Implementierte Features
+- `--static`: PHP-Block weglassen, `try_files … =404`
+- `--dry-run`: alle Schritte beschreiben ohne Dateien anzufassen
+- `--remove`: nginx-Config + Symlink entfernen, Zertifikat optional widerrufen
+- `--help`: Kurzübersicht mit Beispielen
+- PHP-FPM-Auto-Detect: höchste installierte Version via `/run/php/php*-fpm.sock`
+- DNS-Check: `host`/`dig` + `api.ipify.org`, Warnung mit J/N-Rückfrage
+- Webroot-Erstellung: anbieten statt abbrechen
 
-## Behobene Bugs
-- Zeile 17: `=== Dies ist zert.sh` → `=== Dies ist certup.sh` (alter Name)
+## Offene TODOs
+- SAN-Zertifikate für mehrere Domains (`-d d1 -d d2`)
+- `/etc/certup.conf` für CERTBOT_EMAIL
