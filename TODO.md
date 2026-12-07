@@ -29,12 +29,11 @@ Ideas and open tasks for `certup.sh`. Contributions welcome.
 ## Features / improvements
 
 - [x] Ask for email address interactively if `CERTBOT_EMAIL` is not set
-- [ ] PHP version: currently hardcoded to `php8.3-fpm.sock`;
-      auto-detect installed version or ask the user
-- [ ] Option flag `--static` to skip the PHP-FPM block (for static sites)
+- [x] PHP version: auto-detect highest installed `php*-fpm.sock`; ask if none found
+- [x] Option flag `--static` to skip the PHP-FPM block (for static sites)
 - [ ] Support for multiple domains on one certificate (SAN / `-d d1 -d d2`)
-- [ ] `--dry-run` mode: show what would be done without touching any files
-- [ ] `--remove` / uninstall option: disable site, revoke certificate, clean up
-- [ ] Warn if the domain's A record does not point to this server's IP
+- [x] `--dry-run` mode: show what would be done without touching any files
+- [x] `--remove` / uninstall option: disable site, revoke certificate, clean up
+- [x] Warn if the domain's A record does not point to this server's IP
       (avoids a certbot failure that is hard to interpret)
 - [ ] `CERTBOT_EMAIL` could alternatively be stored in `/etc/certup.conf`
