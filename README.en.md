@@ -8,7 +8,7 @@ Debian/Ubuntu in one go:
 - rewrites the configuration for HTTPS with an HTTP → HTTPS redirect
 - reloads nginx
 
-Tested on Debian 12 / Ubuntu 24.04 with nginx and PHP 8.3-FPM.
+Tested on Debian 12 / Ubuntu 24.04 with nginx and Certbot.
 
 ---
 
@@ -18,13 +18,11 @@ Tested on Debian 12 / Ubuntu 24.04 with nginx and PHP 8.3-FPM.
 |---|---|
 | `nginx` | Web server |
 | `certbot` | Let's Encrypt client |
-| `python3-certbot-nginx` | (optional) Certbot nginx plugin |
-| `php8.3-fpm` | PHP processor (adjust version as needed) |
+| `php<version>-fpm` | PHP processor — only needed for PHP sites |
 
 Your domain must already point to the server's IP address (DNS A record).
-
-The webroot directory must exist **before** running the script.
-By default the script expects: `/home/www/<domain>/html`
+The script checks this automatically before calling Certbot and warns you if
+something looks wrong.
 
 ---
 
@@ -40,11 +38,24 @@ sudo chmod +x /usr/local/bin/certup.sh
 
 ## Usage
 
-```bash
-certup.sh [domain]
+```
+certup.sh [options] [domain]
 ```
 
-The script asks three questions:
+| Option | Description |
+|---|---|
+| `--static` | Skip the PHP-FPM block (for static sites) |
+| `--dry-run` | Show what would be done without touching any files |
+| `--remove` | Remove the site and optionally revoke the certificate |
+| `--help` | Show usage information |
+
+### Interactive install
+
+```bash
+certup.sh example.com
+```
+
+The script asks:
 
 ```
 Domain (e.g. example.com): example.com
@@ -52,20 +63,50 @@ Webroot [/home/www/example.com/html]:
 Email address:
 ```
 
-- **Domain** – can be pre-filled by passing it as an argument.
+- **Domain** – pre-filled from the command-line argument.
 - **Webroot** – press Enter to accept the suggested path, or type a different
-  one (useful when two domains should share the same content directory).
-- **Email** – recommended for Let's Encrypt renewal reminders; can be left empty.
+  one. If the directory does not exist the script offers to create it
+  (including a minimal `index.html`).
+- **Email** – recommended for Let's Encrypt renewal reminders; can be left
+  empty.
 
-### Example: two domains, one content folder
+PHP-FPM socket detection is automatic: the script picks the highest installed
+version. If none is running you are asked to confirm or correct the value.
+
+### Static site (no PHP)
+
+```bash
+certup.sh --static example.com
+```
+
+The generated nginx config omits the `location ~ .php$` block and uses a
+plain `try_files … =404` fallback.
+
+### Dry run (preview mode)
+
+```bash
+certup.sh --dry-run example.com
+```
+
+Shows every action that would be taken — config file contents included —
+without writing a single file or running Certbot.
+
+### Remove a site
+
+```bash
+certup.sh --remove example.com
+```
+
+Removes the nginx config and symlink, reloads nginx, and optionally revokes
+the Let's Encrypt certificate.
+
+### Two domains, one content folder
 
 ```
 certup.sh example.com
-  Domain: example.com        ↵
   Webroot: /home/www/example.com/html   ↵
 
 certup.sh alias.example.com
-  Domain: alias.example.com  ↵
   Webroot: /home/www/example.com/html   ← type this, then ↵
 ```
 
@@ -76,21 +117,21 @@ export CERTBOT_EMAIL=you@example.com
 certup.sh example.com
 ```
 
-Without it the certificate is obtained without an email address.
-
 ---
 
 ## What the script does, step by step
 
-1. Asks for domain, webroot, and email address.
-2. Shows a summary and asks for confirmation.
-3. Verifies the webroot directory exists.
-4. Writes a minimal HTTP-only nginx config (needed for the ACME challenge).
-5. Enables the site and reloads nginx.
-6. Runs `certbot certonly --webroot` to obtain the certificate.
-7. Overwrites the nginx config with the full HTTPS version
-   (HTTP → HTTPS redirect + SSL block with PHP-FPM support).
-8. Reloads nginx again.
+1. Parses options (`--static`, `--dry-run`, `--remove`).
+2. Asks for domain, webroot, email, and PHP-FPM socket.
+3. Shows a summary and asks for confirmation.
+4. Creates the webroot directory (with a starter `index.html`) if needed.
+5. Writes a minimal HTTP-only nginx config for the ACME challenge.
+6. Enables the site and reloads nginx.
+7. Checks that the domain's A record points to this server's IP.
+8. Runs `certbot certonly --webroot` to obtain the certificate.
+9. Overwrites the nginx config with the full HTTPS version
+   (HTTP → HTTPS redirect + SSL block, with or without PHP-FPM).
+10. Reloads nginx again.
 
 The script is safe to run a second time on the same domain: the symlink in
 `sites-enabled` is only created once, and Certbot skips renewal when the
